@@ -10,7 +10,7 @@
    <EventSetter Event="PreviewMouseRightButtonDown" Handler="SelectContextCard"/><EventSetter Event="MouseDoubleClick" Handler="CardDoubleClick"/><EventSetter Event="Loaded" Handler="AttachCardMenu"/>
   </Style>
  </Window.Resources>
- <Border Background="{DynamicResource PopupSurface}" BorderBrush="{DynamicResource PopupBorder}" BorderThickness="1" CornerRadius="4" Padding="7">
+ <Border Margin="1" Background="{DynamicResource PopupSurface}" BorderBrush="{DynamicResource PopupBorder}" BorderThickness="1" CornerRadius="4" Padding="7">
   <Grid>
    <Grid.RowDefinitions><RowDefinition Height="40"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <Grid>

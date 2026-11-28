@@ -80,7 +80,7 @@ dotnet run --project src/Datto/Datto.csproj
 ./build/Build-Installer.ps1
 ```
 
-输出 dist/Datto-Setup-0.1.4-x64.exe。构建需要 Windows、.NET 10 SDK、Inno Setup 6.5+。从 https://jrsoftware.org/isdl.php 安装 Inno Setup，也可使用 -IsccPath 指定 ISCC.exe。
+输出 dist/Datto-Setup-0.1.5-x64.exe。构建需要 Windows、.NET 10 SDK、Inno Setup 6.5+。从 https://jrsoftware.org/isdl.php 安装 Inno Setup，也可使用 -IsccPath 指定 ISCC.exe。
 
 安装器使用 Inno Setup 标准安装向导，支持安装目录选择、开始菜单、可选桌面快捷方式、覆盖升级和系统卸载。默认按当前用户安装至 %LOCALAPPDATA%/Programs/Datto，无需管理员权限。安装完成后默认勾选启动并驻留托盘，可取消勾选。使用固定 AppId 识别后续升级。
 

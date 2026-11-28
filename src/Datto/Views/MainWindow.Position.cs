@@ -14,9 +14,9 @@ public partial class MainWindow {
  [DllImport("user32.dll")] static extern bool GetGUIThreadInfo(uint thread, ref GuiThreadInfo info);
  [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr window, ref NativePoint point);
  [DllImport("user32.dll")] static extern bool GetCursorPos(out NativePoint point);
- [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(NativePoint point, uint flags);
- [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr monitor, int type, out uint x, out uint y);
  [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
+ [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out NativeRect rect);
+ bool placing;
  bool positioned;
  NativePoint panelAnchor; int panelAnchorTop;
  void ResizePanel() { if (positioned) PlacePanel(); }
@@ -35,18 +35,28 @@ public partial class MainWindow {
   PlacePanel();
  }
  void PlacePanel() {
-  var anchor = panelAnchor; int anchorTop = panelAnchorTop;
-  var area = Forms.Screen.FromPoint(new System.Drawing.Point(anchor.X, anchor.Y)).WorkingArea;
-  double scale = GetDpiForMonitor(MonitorFromPoint(anchor, 2), 0, out uint dpi, out _) == 0 ? dpi / 96.0 : 1;
-  Width = Math.Min(420, area.Width / scale); Height = Math.Min(64 + Math.Max(1, Math.Min(10, History.Items.Count)) * 38 + (string.IsNullOrEmpty(Status.Text) ? 0 : 24), area.Height / scale);
-  int width = (int)Math.Round(Width * scale), height = (int)Math.Round(Height * scale);
-  int gap = (int)Math.Round(8 * scale);
-  int x = Math.Clamp(anchor.X, area.Left, area.Right - width);
-  int y = anchor.Y + gap;
-  if (y + height > area.Bottom) y = anchorTop - gap - height;
-  y = Math.Clamp(y, area.Top, area.Bottom - height);
-  var hwnd = new WindowInteropHelper(this).EnsureHandle();
-  SetWindowPos(hwnd, IntPtr.Zero, x, y, width, height, 0x0014);
-  positioned = true;
+  if (placing) return;
+  placing = true;
+  try {
+   var anchor = panelAnchor;
+   var area = Forms.Screen.FromPoint(new System.Drawing.Point(anchor.X, anchor.Y)).WorkingArea;
+   var hwnd = new WindowInteropHelper(this).EnsureHandle();
+   // Move first so WPF receives the destination monitor's DPI. WPF alone owns sizing;
+   // mixing monitor pixels with WPF logical dimensions can clip the client surface.
+   SetWindowPos(hwnd, IntPtr.Zero, anchor.X, anchor.Y, 0, 0, 0x0015);
+   var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this);
+   int inset = 2;
+   Width = Math.Min(420, Math.Max(1, area.Width - inset * 2) / dpi.DpiScaleX);
+   Height = Math.Min(66 + Math.Max(1, Math.Min(10, History.Items.Count)) * 38 + (string.IsNullOrEmpty(Status.Text) ? 0 : 24), Math.Max(1, area.Height - inset * 2) / dpi.DpiScaleY);
+   UpdateLayout();
+   if (!GetWindowRect(hwnd, out var bounds)) return;
+   int width = bounds.Right - bounds.Left, height = bounds.Bottom - bounds.Top;
+   int gap = (int)Math.Ceiling(8 * dpi.DpiScaleY);
+   int x = Math.Clamp(anchor.X, area.Left + inset, Math.Max(area.Left + inset, area.Right - inset - width));
+   int y = anchor.Y + gap;
+   if (y + height > area.Bottom - inset) y = panelAnchorTop - gap - height;
+   y = Math.Clamp(y, area.Top + inset, Math.Max(area.Top + inset, area.Bottom - inset - height));
+   SetWindowPos(hwnd, IntPtr.Zero, x, y, 0, 0, 0x0015);
+  } finally { placing = false; }
  }
 }
