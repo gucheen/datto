@@ -79,14 +79,14 @@ public partial class MainWindow : Window {
   var card = (ListBoxItem)sender;
   if (card.ContextMenu != null) return;
   var menu = new ContextMenu();
-  menu.SetResourceReference(Control.BackgroundProperty, "Card"); menu.SetResourceReference(Control.ForegroundProperty, "Text");
-  void Add(string label, RoutedEventHandler action) {
-   var item = new MenuItem { Header = label };
+  menu.SetResourceReference(Control.BackgroundProperty, "PopupSurface"); menu.SetResourceReference(Control.ForegroundProperty, "Text");
+  void Add(string label, RoutedEventHandler action, string shortcut = "") {
+   var item = new MenuItem { Header = label, InputGestureText = shortcut };
    item.Click += (s, args) => { card.IsSelected = true; action(s, args); };
    menu.Items.Add(item);
   }
   Add("复制", CopyClick);
-  Add("查看完整内容    Space", PreviewClick);
+  Add("查看完整内容", PreviewClick, "Ctrl+P");
   Add("收藏 / 取消收藏", FavoriteClick);
   menu.Items.Add(new Separator());
   Add("删除", DeleteClick);

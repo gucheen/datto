@@ -23,14 +23,23 @@ public partial class MainWindow {
  void SettingsClick(object sender, RoutedEventArgs e) => OpenSettings();
  public void OpenSettings() {
   if (settingsWindow != null) { settingsWindow.Activate(); return; }
-  var window = new Window { Title = "Datto · 设置", Width = 570, Height = 650, MinWidth = 510, MinHeight = 580, WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = true };
-  window.SetResourceReference(BackgroundProperty, "Card"); window.SetResourceReference(ForegroundProperty, "Text");
-  var root = new StackPanel { Margin = new Thickness(30,24,30,24) };
-  window.Content = new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+  var window = new Window { Title = "Datto · 设置", Width = 590, Height = 720, MinWidth = 510, MinHeight = 480, FontFamily = new System.Windows.Media.FontFamily("Segoe UI, Microsoft YaHei UI"), UseLayoutRounding = true, WindowStartupLocation = WindowStartupLocation.CenterScreen, Topmost = true };
+  window.SetResourceReference(BackgroundProperty, "PopupSurface"); window.SetResourceReference(ForegroundProperty, "Text");
+  var layout = new DockPanel();
+  window.Content = layout;
+  var heading = new Grid { Margin = new Thickness(24,20,24,16) };
+  heading.Children.Add(new TextBlock { Text = "设置", FontSize = 23, FontWeight = FontWeights.SemiBold });
+  var version = new TextBlock { Text = "Datto  " + AppVersion, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+  version.SetResourceReference(TextBlock.ForegroundProperty, "Muted"); heading.Children.Add(version);
+  DockPanel.SetDock(heading, Dock.Top); layout.Children.Add(heading);
+  var footer = new StackPanel { Margin = new Thickness(24,12,24,16) };
+  DockPanel.SetDock(footer, Dock.Bottom); layout.Children.Add(footer);
+  var root = new StackPanel { Margin = new Thickness(24,0,24,12) };
+  layout.Children.Add(new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled });
   TextBlock Label(string text, int size = 13, string color = "Text") { var label = new TextBlock { Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0,0,0,8) }; label.SetResourceReference(TextBlock.ForegroundProperty, color); return label; }
-  TextBox Input(string value) { var input = new TextBox { Text = value, Padding = new Thickness(12,9,12,9), Margin = new Thickness(0,0,0,8), BorderThickness = new Thickness(0) }; input.SetResourceReference(Control.BackgroundProperty,"Input"); input.SetResourceReference(Control.ForegroundProperty,"Text"); input.SetResourceReference(TextBox.CaretBrushProperty,"Text"); return input; }
-  void Section(string title) { root.Children.Add(new Border { Height = 1, Margin = new Thickness(0,12,0,16), Background = (System.Windows.Media.Brush)Application.Current.Resources["Edge"] }); root.Children.Add(Label(title,15)); }
-  root.Children.Add(Label("设置",26)); root.Children.Add(Label("让 Datto 按你的习惯工作。",12,"Muted"));
+  TextBox Input(string value) { var input = new TextBox { Text = value, Padding = new Thickness(10,7,10,7), Margin = new Thickness(0,0,0,8), BorderThickness = new Thickness(1) }; input.SetResourceReference(Control.BorderBrushProperty,"PopupDivider"); input.SetResourceReference(Control.BackgroundProperty,"Card"); input.SetResourceReference(Control.ForegroundProperty,"Text"); input.SetResourceReference(TextBox.CaretBrushProperty,"Text"); return input; }
+  void Section(string title) { root.Children.Add(new Border { Height = 1, Margin = new Thickness(0,12,0,16), Background = (System.Windows.Media.Brush)Application.Current.Resources["PopupDivider"] }); var titleLabel = Label(title,14); titleLabel.FontWeight = FontWeights.SemiBold; root.Children.Add(titleLabel); }
+
   Section("启动与快捷键");
   var autoStart = new CheckBox { Content = "登录 Windows 时启动 Datto", Margin = new Thickness(0,2,0,7) }; autoStart.SetResourceReference(Control.ForegroundProperty,"Text"); root.Children.Add(autoStart);
   var note = Label("启动后安静驻留托盘，不弹出剪贴板面板。",11,"Muted"); root.Children.Add(note);
@@ -74,12 +83,14 @@ public partial class MainWindow {
   }
   UpdateStats();
   var statsTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2) }; statsTimer.Tick += (_,_) => UpdateStats(); statsTimer.Start();
-  root.Children.Add(feedback);
+  footer.Children.Add(feedback);
   var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0,8,0,0) };
   var cancel = new Button { Content = "关闭", Padding = new Thickness(20,9,20,9), Margin = new Thickness(0,0,10,0) };
   var save = new Button { Content = "保存设置", Padding = new Thickness(20,9,20,9) };
   foreach (var b in new[] { cancel, save }) { b.SetResourceReference(Control.BackgroundProperty,"Tab"); b.SetResourceReference(Control.ForegroundProperty,"Text"); b.BorderThickness = new Thickness(0); buttons.Children.Add(b); }
-  root.Children.Add(buttons); cancel.Click += (_,_) => window.Close();
+  footer.Children.Add(buttons); cancel.Click += (_,_) => window.Close();
+  save.SetResourceReference(Control.BackgroundProperty, "PopupSelection");
+  save.FontWeight = FontWeights.SemiBold;
   save.Click += (_,_) => {
    if (smokeMode) { feedback.Text = "测试模式不写入设置。"; return; }
    if (!int.TryParse(limit.Text, out var count) || count < 50 || count > 10000) { feedback.Text = "记录数量必须为 50–10,000 的整数。"; return; }
