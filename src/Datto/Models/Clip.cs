@@ -23,6 +23,7 @@ public class Clip {
  public string TimeLabel => Created.ToString("MM-dd HH:mm");
  public string FooterLabel => IsFiles ? $"{Files.Length} 个文件 / 文件夹" : IsImage ? $"PNG · {ImagePng!.Length / 1024.0:N0} KB" : IsLink && Uri.TryCreate(Text.Trim(), UriKind.Absolute, out var uri) ? uri.Host : $"{Text.Length} 个字符";
  public string FavoriteMark => Favorite ? "★" : "";
+ [JsonIgnore] public string ListSummary => DisplayText.Replace('\r', ' ').Replace('\n', ' ');
  public string Title => Text.Split('\n')[0].TrimEnd('\r');
  public string Summary => Text.Replace('\r',' ').Replace('\n',' ');
  [System.Text.Json.Serialization.JsonIgnore] public string QuickLabel { get; set; } = "";

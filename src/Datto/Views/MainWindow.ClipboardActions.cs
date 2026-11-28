@@ -30,11 +30,9 @@ public partial class MainWindow {
  void PauseClick(object sender, RoutedEventArgs e) => ToggleListening();
  void ToggleListening() {
   paused = !paused; retry.Stop();
-  PauseButton.Content = paused ? "▶" : "Ⅱ";
-  PauseButton.ToolTip = paused ? "恢复监听" : "暂停监听";
   if (pauseMenu != null) pauseMenu.Text = paused ? "恢复监听" : "暂停监听";
   if (tray != null) tray.Text = paused ? "Datto · 监听已暂停" : "Datto · 剪贴板";
-  Status.Text = paused ? "监听已暂停 · 已有历史仍可使用" : "监听已恢复 · Ctrl 1–9 快速粘贴";
+  Status.Text = paused ? "监听已暂停 · 已有历史仍可使用" : "";
  }
  bool SkipCapture() {
   if (paused || smokeMode) return true;

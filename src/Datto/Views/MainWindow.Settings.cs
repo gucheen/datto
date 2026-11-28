@@ -17,7 +17,7 @@ public partial class MainWindow {
  void LoadPreferences(bool smoke) {
   smokeMode = smoke;
   if (!smoke) try { var saved = JsonSerializer.Deserialize<Preferences>(File.ReadAllText(preferencesFile)); if (saved?.Valid == true) preferences = saved; } catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { }
-  ShortcutHint.Text = preferences.Shortcut;
+  Search.ToolTip = preferences.Shortcut + " / Ctrl K";
  }
  void TrimHistory() { clips = clips.Where(x => x.Favorite).Concat(clips.Where(x => !x.Favorite).OrderByDescending(x => x.RecentActivity).Take(preferences.HistoryLimit)).OrderByDescending(x => x.RecentActivity).ToList(); }
  void SettingsClick(object sender, RoutedEventArgs e) => OpenSettings();
@@ -110,7 +110,7 @@ public partial class MainWindow {
     feedback.Text = "保存失败：" + ex.Message; return;
    }
    if (changeHotkey) { UnregisterHotKey(handle, hotkeyId); hotkeyId = nextId; }
-   preferences = next; ShortcutHint.Text = next.Shortcut;
+   preferences = next; Search.ToolTip = preferences.Shortcut + " / Ctrl K";
    TrimHistory(); Save(); Refresh(); UpdateStats();
    if (changedRun) originalRun = autoStart.IsChecked == true ? "\"" + Path.Combine(AppContext.BaseDirectory,"Datto.exe") + "\" --background" : null;
    feedback.Text = "设置已保存，即刻生效。";

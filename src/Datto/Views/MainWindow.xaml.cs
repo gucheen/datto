@@ -28,10 +28,11 @@ public partial class MainWindow : Window {
  int attempts;
  public MainWindow(bool smoke = false) {
   InitializeComponent();
+  System.ComponentModel.DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock)).AddValueChanged(Status, (_,_) => ResizePanel());
   Deactivated += (_,_) => QueueAutoHide();
   InitializeTheme(smoke);
   LoadPreferences(smoke);
-  Loaded += (_,_) => { PositionPanel(); Search.Focus(); };
+  Loaded += (_,_) => { if (!positioned) PositionPanel(); Search.Focus(); };
   try { if (File.Exists(file)) clips = (JsonSerializer.Deserialize<List<Clip>>(File.ReadAllText(file)) ?? new()).Where(x => x != null && x.HasContent).ToList(); }
   catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { Status.Text = "历史记录读取失败，原文件已保留。"; }
     if (smoke) {
@@ -63,14 +64,7 @@ public partial class MainWindow : Window {
   if (msg == 0x0312 && w.ToInt32() == hotkeyId) { Reveal(); handled = true; }
   return IntPtr.Zero;
  }
- void PositionPanel() {
-  var area = SystemParameters.WorkArea;
-  Width = Math.Max(1, area.Width);
-  MinWidth = Math.Min(600, Width);
-  Left = area.Left + (area.Width - Width) / 2;
-  Top = area.Bottom - Height;
- }
- void Reveal() { RememberPasteTarget(); History.SelectedIndex = -1; PositionPanel(); Show(); WindowState = WindowState.Normal; Activate(); Search.Focus(); Search.SelectAll(); }
+ void Reveal() { RememberPasteTarget(); Search.Clear(); PositionPanel(); History.SelectedIndex = History.Items.Count > 0 ? 0 : -1; if (History.SelectedItem != null) History.ScrollIntoView(History.SelectedItem); Show(); WindowState = WindowState.Normal; Activate(); Search.Focus(); }
  void QueueAutoHide() {
   Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => {
    if (!IsVisible || exiting) return;
@@ -154,11 +148,11 @@ public partial class MainWindow : Window {
   var result = rows.OrderByDescending(x => x.RecentActivity).ToList();
   for (int i = 0; i < result.Count; i++) result[i].QuickLabel = i < 9 ? $"Ctrl {i + 1}" : "";
   History.ItemsSource = result;
-  History.SelectedItem = result.FirstOrDefault(x => x.Id == id);
+  History.SelectedItem = result.FirstOrDefault(x => x.Id == id) ?? result.FirstOrDefault();
   UpdatePreview();
  }
- void UpdatePreview() { if (Empty != null) Empty.Visibility = History.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed; }
- void SearchChanged(object sender, TextChangedEventArgs e) => Refresh();
+ void UpdatePreview() { ResizePanel(); if (Empty != null) Empty.Visibility = History.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed; }
+ void SearchChanged(object sender, TextChangedEventArgs e) { Refresh(); if (History == null) return; History.SelectedIndex = History.Items.Count > 0 ? 0 : -1; if (History.SelectedItem != null) History.ScrollIntoView(History.SelectedItem); }
  void SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdatePreview();
  void FilterClick(object sender, RoutedEventArgs e) {
   filter = (string)((Button)sender).Tag;
@@ -186,21 +180,21 @@ public partial class MainWindow : Window {
   else if (e.Key == Key.Escape) { Dismiss(); e.Handled = true; }
   else if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && Keyboard.FocusedElement is not Button) { e.Handled = true; if (!e.IsRepeat) QuickPaste(History.SelectedIndex >= 0 ? History.SelectedIndex : 0); }
   else if (e.Key == Key.Space && !Search.IsKeyboardFocusWithin) { ShowPreview(); e.Handled = true; }
-  else if (e.Key == Key.Down && Search.IsKeyboardFocusWithin) { if (History.SelectedIndex < 0 && History.Items.Count > 0) History.SelectedIndex = 0; History.Focus(); if (History.SelectedItem != null) ((ListBoxItem?)History.ItemContainerGenerator.ContainerFromItem(History.SelectedItem))?.Focus(); e.Handled = true; }
-  else if ((e.Key == Key.Right || e.Key == Key.Left) && !Search.IsKeyboardFocusWithin) {
-   History.SelectedIndex = Math.Clamp(History.SelectedIndex + (e.Key == Key.Right ? 1 : -1), 0, Math.Max(0, History.Items.Count-1));
-   if (History.SelectedItem != null) History.ScrollIntoView(History.SelectedItem); e.Handled = true;
+  else if (e.Key == Key.P && Keyboard.Modifiers == ModifierKeys.Control) { ShowPreview(); e.Handled = true; }
+  else if ((e.Key == Key.Down || e.Key == Key.Up) && Keyboard.Modifiers == ModifierKeys.None) {
+   if (History.Items.Count > 0) { History.SelectedIndex = Math.Clamp(History.SelectedIndex + (e.Key == Key.Down ? 1 : -1), 0, History.Items.Count - 1); History.ScrollIntoView(History.SelectedItem); }
+   e.Handled = true;
   }
  }
  public void VerifyInitialSelection() {
   if (!smokeMode) return;
-  if (History.SelectedIndex != -1) throw new InvalidOperationException("Panel must open without a selected card");
-  History.SelectedIndex = 0;
-  Refresh();
-  if (History.SelectedIndex != 0) throw new InvalidOperationException("Explicit selection must survive refresh");
-  History.SelectedIndex = -1;
-  Refresh();
-  if (History.SelectedIndex != -1) throw new InvalidOperationException("Refresh must not select a card automatically");
+  if (History.SelectedIndex != 0) throw new InvalidOperationException("Panel must select the first result");
+  History.SelectedIndex = 1; Refresh();
+  if (History.SelectedIndex != 1) throw new InvalidOperationException("Selection must survive refresh");
+  Search.Text = "Startup";
+  if (History.Items.Count != 1 || History.SelectedIndex != 0) throw new InvalidOperationException("Search must select first result");
+  Search.Clear();
+
  }
  public void ExitApplication() { settingsWindow?.Close(); exiting = true; Close(); Application.Current.Shutdown(); }
  protected override void OnClosing(CancelEventArgs e) { if (!exiting) { e.Cancel = true; Dismiss(); } base.OnClosing(e); }

@@ -22,6 +22,11 @@ public partial class MainWindow {
    catch (Exception e) when (e is System.Security.SecurityException or IOException or UnauthorizedAccessException) { dark = false; }
   }
   void Set(string key, string light, string night) => Application.Current.Resources[key] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(dark ? night : light));
+  Set("PopupSurface", "#F9F9F9", "#202020");
+  Set("PopupBorder", "#858585", "#858585");
+  Set("PopupDivider", "#DEDEDE", "#404040");
+  Set("PopupSelection", "#E5EFFA", "#343F4D");
+  Set("PopupHover", "#ECECEC", "#303030");
   Set("Panel", "#F2D4D5D9", "#F2181C24");
   Set("Card", "#FFFDFDFE", "#FF272D38");
   Set("Text", "#363639", "#F2F4F8");
@@ -41,8 +46,8 @@ public partial class MainWindow {
   if (themeMenu != null) foreach (Forms.ToolStripMenuItem item in themeMenu.DropDownItems) item.Checked = (string?)item.Tag == themeMode;
  }
  void UpdateTabs() {
-  if (AllTab == null) return;
-  AllTab.SetResourceReference(BackgroundProperty, filter == "all" ? "Tab" : "Clear");
+  if (FavoriteTab == null) return;
+
   FavoriteTab.SetResourceReference(BackgroundProperty, filter == "favorite" ? "Tab" : "Clear");
   Application.Current.Resources["Clear"] = Brushes.Transparent;
  }
@@ -60,4 +65,3 @@ public partial class MainWindow {
   menu.Items.Add(themeMenu);
  }
 }
-

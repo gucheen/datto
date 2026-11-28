@@ -12,7 +12,7 @@ public partial class App : Application {
   bool smoke = e.Args.Contains("--smoke-test") || e.Args.Contains("--format-test");
   try {
    if (e.Args.Contains("--format-test")) { FormatChecks.Run(); Shutdown(); return; }
-   instance = new Mutex(true, "Local\\Datto.Desktop", out var first);
+   instance = new Mutex(true, smoke ? null : "Local\\Datto.Desktop", out var first);
    if (!first) { if (!smoke) MessageBox.Show("Datto 已在运行，请按 Ctrl + Shift + V 或从托盘打开。", "Datto"); Shutdown(2); return; }
    var window = new MainWindow(smoke);
    MainWindow = window;
@@ -25,7 +25,7 @@ public partial class App : Application {
    if (smoke) {
     var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
     timer.Tick += (_,_) => { timer.Stop(); window.ExitApplication(); };
-    window.ContentRendered += (_,_) => { var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32); bitmap.Render(window); var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap)); using (var output = File.Create(Path.Combine(AppContext.BaseDirectory, "smoke-preview.png"))) encoder.Save(output); window.VerifyInitialSelection(); Console.WriteLine("STARTUP_OK: window rendered without card selection"); if (e.Args.Contains("--settings")) window.OpenSettings(); timer.Start(); };
+    window.ContentRendered += (_,_) => { var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)window.ActualWidth, (int)window.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32); bitmap.Render(window); var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap)); using (var output = File.Create(Path.Combine(AppContext.BaseDirectory, "smoke-preview.png"))) encoder.Save(output); window.VerifyInitialSelection(); Console.WriteLine("STARTUP_OK: window rendered with first result selected"); if (e.Args.Contains("--settings")) window.OpenSettings(); timer.Start(); };
    }
    if (!smoke && !e.Args.Contains("--show")) new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle(); else window.Show();
   } catch (Exception ex) {
